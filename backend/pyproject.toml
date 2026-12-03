@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "multi-agent-ai-fact-checker"
+version = "0.1.0"
+description = "Stateful, cyclic multi-agent fact-checking engine with LangGraph, HITL interrupts, and Postgres persistence"
+requires-python = ">=3.11"
+dependencies = [
+    # Core agentic orchestration
+    "langgraph>=1.2.0",
+    "langchain-core>=0.3.40",
+    "langchain-google-genai>=2.1.0",
+    "langchain-groq>=1.2.1",
+
+    # dependenciesurable production checkpointing (PostgreSQL + Psycopg 3)
+    "langgraph-checkpoint-postgres>=3.2.1",
+    "psycopg[binary, pool]>=3.2.0",
+
+    # MCP tool adapter support
+    "langchain-mcp-adapters>=0.1.0",
+
+    # API & Real-Time streaming layer
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "sse-starlette>=2.2.0",
+    
+    # Configuration & Validation
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "python-dotenv>=1.0.1",
+    
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
