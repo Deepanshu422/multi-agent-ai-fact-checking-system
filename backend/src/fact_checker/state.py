@@ -38,3 +38,24 @@ class FactCheckState(TypedDict):
     Fields without Annotated[..., reducer] use overwrite (last-write-wins) semantics.
     """
     
+    # user input & loop control 
+    claim: str
+    max_iterations: NotRequired[int]
+    search_focus: NotRequired[str]
+    iteration: NotRequired[int]
+
+    # Accumulated evidence & briefs (reducers are applied to these fields)
+    proponent_notes: NotRequired[Annotated[list[str], operator.add]]
+    skeptic_notes: NotRequired[Annotated[list[str], operator.add]]
+
+    # Judge Evaluation Output
+    verdict: NotRequired[VerdictLabel]
+    confidence: NotRequired[float]
+    evidence_sufficient: NotRequired[bool]
+    missing_info_query: NotRequired[str]
+    rationale: NotRequired[str]
+
+    # Human-in-the-loop (HITL) & feedback
+    human_reviewed: NotRequired[bool]
+    editor_override_note: NotRequired[str | None]
+    final_report: NotRequired[str]
