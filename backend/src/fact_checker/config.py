@@ -22,13 +22,13 @@ class Settings(BaseSettings):
     
     research_model: str = "openai/gpt-oss-120b"
 
-    judge_model: str = "openai/gpt-oss-120b"
+    judge_model: str = "gemini-3.8-flash"
 
 
     # Graph Execution & HITL Thresholds
 
     default_max_iterations: int = Field(default=2, ge=1, le=5)
-    confidence_threshold: float = Field(default=0.75, ge=0.0, le=1.0)
+    confidence_threshold: float = Field(default=0.95, ge=0.0, le=1.0)
 
     # Required Supabase Postgres URI
     database_url: str
