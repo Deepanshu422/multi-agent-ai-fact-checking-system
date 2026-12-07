@@ -23,9 +23,40 @@ export class ApiClientError extends Error {
 
 async function parseErrorResponse(response: Response): Promise<ApiClientError> {
     try {
-        const body = (await response.json()) as { detail?: string };
+        // treating incoming network josn as unknown
+
+        const raw: unknown = await response.json();
+
+        // checking 'raw' is a real object & has a 'detail' property
+        if (typeof raw === "object" && raw !== null && "detail" in raw) {
+            const detail = (raw as { detail: unknown }).detail;
+
+            // if 'detail' a normal strin, return it
+            if (typeof detail === "string" && detail.trim()) {
+                return new ApiClientError(detail, response.status);
+            }
+
+            // if 'detail' an array of FastAPI 422 validation errors
+            if (Array.isArray(detail)) {
+                const messages = detail.map((item) => {
+
+                    // pull out the `.msg` text from each error object in the array
+                    if (typeof item === "object" && item !== null && "msg" in item) {
+                        const msg = (item as { msg: unknown }).msg;
+                        return typeof msg === "string" ? msg : null;
+                    }
+                    return null;
+                }).filter((msg): msg is string => msg !== null);
+
+                if (messages.length > 0) {
+                    return new ApiClientError(messages.join("; "), response.status);
+                }
+            }
+
+        }
+
         return new ApiClientError(
-            body.detail || `Request failed with status ${response.status}`,
+            `Request failed with status ${response.status}`,
             response.status
         );
     }
