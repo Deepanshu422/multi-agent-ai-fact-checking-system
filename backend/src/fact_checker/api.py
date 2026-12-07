@@ -102,7 +102,7 @@ async def health_check() -> dict[str, str]:
     }
 
 
-@app.post("/api/fact-check/steam")
+@app.post("/api/fact-check/stream")
 async def stream_fact_check(payload: FactCheckRequest, request: Request) -> EventSourceResponse:
     """
     Start a new fact-check workflow and stream real-time superstep updates via SSE.
