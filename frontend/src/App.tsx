@@ -183,20 +183,20 @@ export default function App() {
 
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Top Navigation Header */}
-      <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+      <header className="border-b border-slate-200 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-500/40 bg-cyan-500/10">
-              <Scale className="h-5 w-5 text-cyan-400" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50">
+              <Scale className="h-4 w-4 text-indigo-600" />
             </div>
             <div>
-              <h1 className="text-base font-bold tracking-tight text-slate-100">
+              <h1 className="text-sm font-semibold tracking-tight text-slate-900 sm:text-base">
                 Adversarial Fact-Checker &amp; Due Diligence Engine
               </h1>
-              <p className="text-xs text-slate-400">
-                LangGraph Cyclic Verification • Supabase Checkpointing • Human-in-the-Loop
+              <p className="text-xs text-slate-500">
+                Multi-agent adversarial verification with human-in-the-loop review
               </p>
             </div>
           </div>
@@ -205,7 +205,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSession({ phase: "idle" })}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               New Investigation
@@ -215,7 +215,7 @@ export default function App() {
       </header>
 
       {/* Main Dashboard Workspace */}
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         {/* 1. Intake Form */}
         <ClaimForm
           isStreaming={session.phase === "streaming"}
@@ -227,12 +227,12 @@ export default function App() {
         {session.phase === "error" && (
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-2xl border border-rose-500/40 bg-rose-950/30 p-4 text-sm text-rose-200"
+            className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900"
           >
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
             <div>
-              <p className="font-semibold text-rose-300">Investigation Interrupted</p>
-              <p className="mt-0.5 text-xs text-rose-200/90">{session.message}</p>
+              <p className="font-semibold text-rose-800">Investigation Interrupted</p>
+              <p className="mt-0.5 text-xs text-rose-700">{session.message}</p>
             </div>
           </div>
         )}
