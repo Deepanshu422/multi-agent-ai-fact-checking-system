@@ -1,12 +1,29 @@
+import logging
+from typing import TypeVar
+import httpx
+from google.genai.errors import APIError
+
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage, BaseMessage
+from langchain_core.runnables import Runnable
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_google_genai.chat_models import GoogleGenerativeAIError
 from langchain_groq import ChatGroq
 
 from fact_checker.config import get_settings
 from fact_checker.state import FactCheckState, JudgeEvaluation
 from fact_checker.tools import run_parallel_searches
 
+
+logger = logging.getLogger(__name__)
+T = TypeVar("T")
+
+_FALLBACK_EXCEPTIONS = (
+    APIError,
+    GoogleGenerativeAIError,
+    httpx.HTTPError,
+    TimeoutError,
+)
 
 def _build_llm(model_name: str, temperature: float = 0.0) -> BaseChatModel:
     """
@@ -39,6 +56,43 @@ def _build_llm(model_name: str, temperature: float = 0.0) -> BaseChatModel:
         "No valid LLM Provider found."
     )
 
+def _build_judge_runnable(model_name: str, *, structured: bool, temperature: float = 0.0) -> Runnable[list[BaseMessage], object]:
+    llm = _build_llm(model_name=model_name, temperature=temperature)
+
+    if not structured:
+        return llm
+    if isinstance(llm, ChatGroq):
+        return llm.with_structured_output(JudgeEvaluation, method="json_schema")
+
+    return llm.with_structured_output(JudgeEvaluation)
+
+async def _invoke_judge_with_fallback(messages: list[BaseMessage], *, structured: bool = False) -> object:
+    settings = get_settings()
+
+    primary = _build_judge_runnable(settings.judge_model, structured=structured)
+
+    try:
+        return await primary.ainvoke(messages)
+    except _FALLBACK_EXCEPTIONS as exc:
+        can_fallback = (
+            bool(settings.groq_api_key)
+            and settings.judge_fallback_model != settings.judge_model
+        )
+
+        if not can_fallback:
+            raise
+
+        logger.warning(
+            "Primary judge model '%s' failed (%s). Falling back to '%s'.",
+            settings.judge_model,
+            exc,
+            settings.judge_fallback_model,
+        )
+        fallback = _build_judge_runnable(
+            settings.judge_fallback_model,
+            structured=structured,
+        )
+        return await fallback.ainvoke(messages)
 
 async def proponent_node(state: FactCheckState) -> dict:
     """
@@ -141,16 +195,16 @@ async def judge_node(state: FactCheckState) -> dict:
     proponent_history = "\n\n".join(state.get("proponent_notes", [])) or "No supporting notes."
     skeptic_history = "\n\n".join(state.get("skeptic_notes", [])) or "No counter notes."
 
-    llm = _build_llm(settings.judge_model, temperature=0.0)
+    # llm = _build_llm(settings.judge_model, temperature=0.0)
 
-    # use native JSON Schema structured output on Groq (required for gpt-oss-120b)
-    if isinstance(llm, ChatGroq):
-        structured_judge = llm.with_structured_output(
-            JudgeEvaluation,
-            method="json_schema"
-        )
-    else:
-        structured_judge = llm.with_structured_output(JudgeEvaluation)
+    # # use native JSON Schema structured output on Groq (required for gpt-oss-120b)
+    # if isinstance(llm, ChatGroq):
+    #     structured_judge = llm.with_structured_output(
+    #         JudgeEvaluation,
+    #         method="json_schema"
+    #     )
+    # else:
+    #     structured_judge = llm.with_structured_output(JudgeEvaluation)
 
     messages = [
         SystemMessage(
@@ -172,7 +226,11 @@ async def judge_node(state: FactCheckState) -> dict:
         )
     ]
 
-    evaluation: JudgeEvaluation = await structured_judge.ainvoke(messages)
+    evaluation = await _invoke_judge_with_fallback(messages, structured=True)
+
+    if not isinstance(evaluation, JudgeEvaluation):
+        raise TypeError(f"Expected JudgeEvaluation, got {type(evaluation).__name__}")  
+    # : JudgeEvaluation = await structured_judge.ainvoke(messages)
 
     return {
         "iteration": iteration,
@@ -212,14 +270,13 @@ async def human_review_node(state: FactCheckState) -> dict:
     If the human editor provided an override note, updates the rationale so the
     final report narrative matches the human decision.
     """
-    settings = get_settings()
     editor_note = (state.get("editor_override_note") or "").strip()
     verdict = state.get("verdict", "UNVERIFIABLE")
     original_rationale = state.get("rationale", "")
 
     # If the editor left a custom note, reconcile the rationale with their ruling
     if editor_note and editor_note != "Approved without modification by CLI reviewer.":
-        llm = _build_llm(settings.judge_model, temperature=0.0)
+        # llm = _build_llm(settings.judge_model, temperature=0.0)
         messages = [
             SystemMessage(
                 content=(
@@ -238,7 +295,12 @@ async def human_review_node(state: FactCheckState) -> dict:
                 )
             ),
         ]
-        response = await llm.ainvoke(messages)
+        # response = await llm.ainvoke(messages)
+        
+        response = await _invoke_judge_with_fallback(messages, structured=False)
+        if not isinstance(response, BaseMessage):
+            raise TypeError(f"Expected BaseMessage, got {type(response).__name__}")
+        
         return {
             "human_reviewed": True,
             "rationale": response.content,

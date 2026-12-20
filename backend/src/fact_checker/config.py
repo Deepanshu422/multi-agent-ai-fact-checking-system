@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     research_model: str = "openai/gpt-oss-120b"
 
     judge_model: str = "gemini-3.8-flash"
+    judge_fallback_model: str = "openai/gpt-oss-120b"
 
 
     # Graph Execution & HITL Thresholds
