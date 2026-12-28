@@ -7,6 +7,8 @@ import type {
     ThreadStatusResponse,
 } from "../types/factCheck";
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+
 // Custom error class carrying HTTP status codes and FastAPI's `detail` message.
 
 export class ApiClientError extends Error {
@@ -146,7 +148,7 @@ export async function streamFactCheck(
     signal?: AbortSignal
 ): Promise<void> {
     
-    const response = await fetch("/api/fact-check/stream", {
+    const response = await fetch(`${API_BASE_URL}/api/fact-check/stream`, {
 
         method: "POST",
         headers: {
@@ -223,7 +225,7 @@ export async function getThreadState(
     threadId:string
 ): Promise<ThreadStatusResponse> {
 
-    const response = await fetch(`/api/fact-check/${encodeURIComponent(threadId)}`);
+    const response = await fetch(`${API_BASE_URL}/api/fact-check/${encodeURIComponent(threadId)}`);
     if (!response.ok) {
         throw await parseErrorResponse(response);
     }
@@ -238,7 +240,7 @@ export async function resumeHumanReview(
   payload: ResumeRequest
 ): Promise<ThreadStatusResponse> {
   const response = await fetch(
-    `/api/fact-check/${encodeURIComponent(threadId)}/resume`,
+    `${API_BASE_URL}/api/fact-check/${encodeURIComponent(threadId)}/resume`,
     {
       method: "POST",
       headers: {
