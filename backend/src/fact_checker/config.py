@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     judge_model: str = "gemini-3.8-flash"
     judge_fallback_model: str = "openai/gpt-oss-120b"
 
+    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+
 
     # Graph Execution & HITL Thresholds
 
